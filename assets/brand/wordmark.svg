@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 510 80">
+  <title>SUWAŁKI</title>
+  <g fill="#eef2f3" transform="translate(13 3) skewX(-10)" fill-rule="evenodd">
+    <path d="M13 0h53v14H25l-8 7v7l8 5h28l13 10v19L53 74H0V60h43l7-6v-7l-7-4H14L0 33V13z"/>
+    <path d="M79 0h18v52l8 8h17l8-8V0h18v60l-14 14H93L79 60z"/>
+    <path d="M160 0h18l7 48 15-37h13l15 37 7-48h18l-14 74h-17l-16-39-16 39h-17z"/>
+    <path d="M269 0h28l23 74h-19l-5-17h-30l-5 17h-19zm1 43h22l-9-30h-4z"/>
+    <path d="M332 0h18v24l15-7v12l-15 7v24h38v14h-56V44l-9 4V36l9-4z"/>
+    <path d="M401 0h18v30h10l24-30h21l-30 37 33 37h-23l-25-29h-10v29h-18z"/>
+    <path d="M479 0h16v74h-16z"/>
+  </g>
+</svg>
