@@ -30,7 +30,6 @@ function switchTo(name, markup) {
   closeDialog(false);
   route = name;
   document.body.dataset.screen = name;
-  document.body.dataset.faction = ["faction", "setup"].includes(name) ? selectedFaction ?? "" : "";
   if (name === "setup") {
     view.mount();
   } else {
@@ -88,8 +87,6 @@ function languageMarkup() {
         <button class="btn btn--primary" type="button" data-action="confirm-language" data-text="common.continue">${tr("common.continue")}</button>
         <span class="language-error" role="status"></span>
       </div>
-      <p class="intro-caption micro"><strong data-text="language.location">${tr("language.location")}</strong>
-        <span data-text="language.region">${tr("language.region")}</span></p>
     </section>
     <footer class="command-bar">
       <div class="key-hints">${hint(["ArrowUp", "ArrowDown"], "common.navigate")}
@@ -178,9 +175,9 @@ function loadMarkup(kind, faction) {
   const copy = training ? `training.${faction}Brief` : `${key}.copy`;
   const phase = training ? "training.loading" : kicker;
 
-  return `<section class="load-screen" data-kind="${kind}" data-allegiance="${faction ?? ""}" aria-labelledby="load-title">
+  return `<section class="load-screen" data-kind="${kind}" aria-labelledby="load-title">
     ${chrome(status(phase))}
-    <div class="load-map" aria-hidden="true"></div>
+    ${training ? '<div class="load-map" aria-hidden="true"></div>' : ""}
     <div class="load-content scene-enter">
       ${training ? `<span class="eyebrow micro">${tr(kicker)}   /   ${factions[faction].acronym}</span>` : ""}
       <h1 id="load-title">${tr(title)}</h1><p>${tr(copy)}</p>
@@ -298,7 +295,6 @@ function factionMarkup() {
 
 function selectFaction(value) {
   selectedFaction = value;
-  document.body.dataset.faction = value ?? "";
   updateRadios(root.querySelector(".faction-choice"), value);
   const brief = root.querySelector(".brief-copy");
   brief.innerHTML = `<span class="micro">${tr("training.brief")}</span>

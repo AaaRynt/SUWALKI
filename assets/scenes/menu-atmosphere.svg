@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="air" x1="0" y1="0" x2=".22" y2="1">
+      <stop stop-color="#0b1523"/>
+      <stop offset=".54" stop-color="#152936"/>
+      <stop offset="1" stop-color="#0b1520"/>
+    </linearGradient>
+    <radialGradient id="steel">
+      <stop stop-color="#49657c" stop-opacity=".77"/>
+      <stop offset=".48" stop-color="#354f65" stop-opacity=".54"/>
+      <stop offset="1" stop-color="#283e50" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="petrol">
+      <stop stop-color="#477a7c" stop-opacity=".7"/>
+      <stop offset=".46" stop-color="#31575f" stop-opacity=".46"/>
+      <stop offset="1" stop-color="#21404b" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="scatter" x1="0" y1="0" x2="1" y2=".7">
+      <stop stop-color="#6c959f" stop-opacity="0"/>
+      <stop offset=".54" stop-color="#5e8a96" stop-opacity=".54"/>
+      <stop offset="1" stop-color="#6f9999" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="depth" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#080f19" stop-opacity="0"/>
+      <stop offset=".48" stop-color="#09131d" stop-opacity=".86"/>
+      <stop offset="1" stop-color="#0d1821" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="warning">
+      <stop stop-color="#e3a077" stop-opacity=".67"/>
+      <stop offset=".22" stop-color="#bf7957" stop-opacity=".25"/>
+      <stop offset="1" stop-color="#9e553f" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="volume" x="-.18" y="-.35" width="1.36" height="1.7" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency=".0032 .0083" numOctaves="3" seed="8" result="flow"/>
+      <feDisplacementMap in="SourceGraphic" in2="flow" scale="135" xChannelSelector="R" yChannelSelector="G"/>
+      <feGaussianBlur stdDeviation="18 14"/>
+    </filter>
+    <filter id="defocus" x="-.25" y="-.3" width="1.5" height="1.6">
+      <feGaussianBlur stdDeviation="10 16"/>
+    </filter>
+    <filter id="grain" x="0" y="0" width="1" height="1">
+      <feTurbulence type="fractalNoise" baseFrequency=".52" numOctaves="2" seed="23" stitchTiles="stitch"/>
+      <feColorMatrix type="matrix" values="0 0 0 0 .47 0 0 0 0 .57 0 0 0 0 .62 .23 0 0 0 -.088"/>
+    </filter>
+  </defs>
+
+  <rect width="1600" height="900" fill="url(#air)"/>
+  <ellipse cx="1005" cy="335" rx="587" ry="427" fill="url(#steel)" transform="rotate(-13 1005 335)"/>
+  <ellipse cx="1317" cy="479" rx="487" ry="321" fill="url(#petrol)" transform="rotate(-29 1317 479)"/>
+
+  <g filter="url(#volume)">
+    <path fill="#0a1522" opacity=".51" d="M477 59c225 70 405 111 624 94 176-13 333-77 549-120v107c-190 3-371 109-563 109-226 0-418-52-610-109z"/>
+    <path fill="url(#scatter)" opacity=".42" d="M624 24c110 118 217 205 388 221 163 15 289-79 516-143l141 1c-230 69-391 235-650 234C844 336 710 185 590 37z"/>
+    <path fill="url(#scatter)" opacity=".65" d="M685 613c229-6 392-124 526-216 138-94 252-123 454-142l-11 76c-170 9-291 66-400 140-174 117-346 178-559 180z"/>
+    <path fill="#101f2a" opacity=".69" d="M584 514c135-74 246-85 433-74 196 11 366-75 612-135l22 60c-233 50-402 161-597 142-216-20-327-7-470 38z"/>
+    <path fill="url(#depth)" d="M0 651c259-11 438 33 689 7 213-22 397-122 636-122 148 0 203 18 275 40v324H0z"/>
+    <path fill="#376169" opacity=".29" d="M536 754c240-17 403-67 586-111 184-46 311-77 556-37v48c-225-32-357 5-554 54-195 48-355 66-587 75z"/>
+  </g>
+
+  <g filter="url(#defocus)" fill="#08141e" opacity=".43">
+    <path d="m972 601 32-220 11-1-11 211z"/>
+    <path d="m1135 568 14-280 17-23-4 285z"/>
+    <path d="m1263 586-8-190 15-41 22 231z"/>
+    <path d="m1468 577-23-323 18-14 34 330z"/>
+    <path d="m1196 617 287-90 64 5-310 101z" opacity=".61"/>
+  </g>
+
+  <g fill="url(#warning)">
+    <circle cx="1390" cy="567" r="16"/>
+    <circle cx="1480" cy="458" r="9" opacity=".66"/>
+  </g>
+  <rect width="1600" height="900" filter="url(#grain)" opacity=".36"/>
+</svg>
