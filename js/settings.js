@@ -1,4 +1,4 @@
-import { currentLanguage, dimensions, keyLabel, loadCatalog, t, useCatalog } from "./i18n.js";
+import { currentLanguage, dimensions, keyLabel, t } from "./i18n.js";
 import { actualDisplayMode, applyAppearance, displayDimensions, formatSetting, fullscreenAvailable, screenMetrics, snapshot } from "./preferences.js";
 import { canBind, categories, categoryNames, defaults, keyBindings, presetMembers, presets, settingsById } from "./settings-data.js";
 import { settingPreview } from "./previews.js";
@@ -65,12 +65,11 @@ function inspectorData(key, text, locked = false) {
 }
 
 export class SettingsView {
-  constructor(root, { context, preferences, onApply, onExit, onLocale }) {
+  constructor(root, { context, preferences, onApply, onExit }) {
     this.root = root;
     this.context = context;
     this.onApply = onApply;
     this.onExit = onExit;
-    this.onLocale = onLocale;
     this.category = "display";
     this.selected = Object.fromEntries(categoryNames.map(name => [name, categories[name][0].settings[0].id]));
     this.scrolls = {};
@@ -82,14 +81,13 @@ export class SettingsView {
     this.draft = { ...this.saved };
     this.error = error;
     this.busy = false;
-    this.pendingLocale = false;
   }
 
   isMounted() {
     return this.shell?.isConnected;
   }
 
-  mount(focus = null) {
+  mount() {
     const first = this.context === "first";
     const tabs = categoryNames.map(name => `<button type="button" role="tab" id="tab-${name}"
       data-tab="${name}" data-focus="tab-${name}" aria-controls="category-panel">
@@ -142,8 +140,6 @@ export class SettingsView {
     this.list.addEventListener("pointerover", inspect);
     this.list.addEventListener("focusin", inspect);
     this.mountCategory();
-    const target = focus && this.shell.querySelector(`[data-focus="${focus}"]`);
-    if (target && !target.disabled) target.focus({ preventScroll: true });
   }
 
   rememberScroll() {
@@ -276,7 +272,7 @@ export class SettingsView {
     const note = this.shell.querySelector(".dirty-note");
     const proceed = this.shell.querySelector('[data-focus="continue"]');
     const dirty = this.hasChanges();
-    apply.disabled = this.busy || this.pendingLocale || !(dirty || this.fullscreenPending());
+    apply.disabled = this.busy || !(dirty || this.fullscreenPending());
     if (proceed) proceed.disabled = this.busy || dirty;
     const message = this.error || (dirty ? "setup.dirty" : this.fullscreenPending() ? "setup.fullscreenPending" : "");
     const text = message ? t(message) : "";
@@ -294,31 +290,8 @@ export class SettingsView {
       this.draft.quality = "custom";
     }
     if (id === "illumination" && value === "off") this.draft.rayTracing = "off";
-    if (id === "language") void this.previewLocale();
     if (settingsById[id].retained) applyAppearance(this.draft);
     this.update();
-  }
-
-  async previewLocale() {
-    const code = this.draft.language;
-    const applyToken = Symbol();
-    this.localeToken = applyToken;
-    this.pendingLocale = true;
-    try {
-      const messages = await loadCatalog(code);
-      if (applyToken !== this.localeToken || !this.isMounted()) return;
-      this.pendingLocale = false;
-      useCatalog(code, messages);
-      this.onLocale();
-      this.rememberScroll();
-      this.mount(document.activeElement?.dataset.focus);
-    } catch {
-      if (applyToken !== this.localeToken || !this.isMounted()) return;
-      this.pendingLocale = false;
-      this.draft.language = currentLanguage();
-      this.error = "language.loadError";
-      this.update();
-    }
   }
 
   cycle(id, direction) {
@@ -342,7 +315,6 @@ export class SettingsView {
           this.draft = { ...defaults };
           this.error = "";
           applyAppearance(this.draft);
-          if (this.pendingLocale || this.draft.language !== currentLanguage()) void this.previewLocale();
           this.update();
         },
       },

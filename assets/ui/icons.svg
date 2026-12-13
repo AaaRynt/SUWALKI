@@ -9,6 +9,7 @@
   <symbol id="left" viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"/></symbol>
   <symbol id="right" viewBox="0 0 24 24"><path d="m10 6 6 6-6 6"/></symbol>
   <symbol id="check" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"/></symbol>
+  <symbol id="language-confirm" viewBox="0 0 32 32"><path d="M4.5 16h22m-8.5-8.5 8.5 8.5-8.5 8.5"/></symbol>
   <symbol id="lock" viewBox="0 0 24 24"><rect x="6" y="11" width="12" height="9" rx="1"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3m-3.5 4v2"/></symbol>
   <symbol id="warning" viewBox="0 0 24 24"><path d="m12 4 9 16H3zm0 6v4m0 3h.01"/></symbol>
 </svg>

@@ -1,4 +1,4 @@
-import { currentLanguage, keyLabel, languages, loadCatalog, percent, preferredLanguage, t, useCatalog } from "./i18n.js";
+import { languages, loadCatalog, percent, t, useCatalog } from "./i18n.js";
 import { actualDisplayMode, applyAppearance, fullscreenAvailable, getPreferences } from "./preferences.js";
 import { SettingsView } from "./settings.js";
 import { initializeSteps, loadDurations, loadProgress, reinitializeSteps, runTimeline, skipTimeline, startup, trainingSteps } from "./timing.js";
@@ -9,6 +9,7 @@ const orientation = document.getElementById("orientation");
 const portrait = matchMedia("(max-aspect-ratio: 10/11)");
 const developer = new URLSearchParams(location.search).get("dev") === "1";
 const version = "v0.1.0";
+const languageOpacity = [1, .47, .19, .065];
 
 const factions = {
   nato: { acronym: "NATO", flag: "NATO.svg" },
@@ -17,10 +18,9 @@ const factions = {
 
 let route;
 let view;
-let selectedLanguage = preferredLanguage();
-let preferences = getPreferences({ language: selectedLanguage });
+let preferences = getPreferences();
+let languageIndex = languages.findIndex(({ code }) => code === preferences.language);
 let selectedFaction = null;
-let languageRequest = null;
 let confirmingLanguage = false;
 let orientationFocus = null;
 let wasFullscreen = actualDisplayMode() === "fullscreen";
@@ -69,73 +69,113 @@ function updateRadios(group, value) {
 }
 
 function languageMarkup() {
-  const languageOptions = languages.map(({ code, label }) => `<button class="locale-option" type="button" role="radio"
-    data-action="language" data-value="${code}" lang="${code}">
-    <span class="locale-name">${escapeHtml(label)}</span>
-    <span class="locale-code micro" aria-hidden="true">${code}</span>${icon("check")}
-  </button>`).join("");
+  const options = languages.map(({ code, label }, index) =>
+    `<button class="language-option" type="button" role="radio" data-action="language" data-index="${index}"
+      data-value="${code}" lang="${code}">${escapeHtml(label)}</button>`).join("");
 
-  return `<div class="shell">
-    ${chrome(status("language.firstLaunch"))}
-    <section class="intro" aria-labelledby="language-title">
-      <div class="intro-content scene-enter">
-        <div class="intro-heading">
-          <h1 id="language-title" data-text="language.title">${tr("language.title")}</h1>
-          <p data-text="language.copy">${tr("language.copy")}</p>
-        </div>
-        <div class="locale-list" role="radiogroup" aria-labelledby="language-title">${languageOptions}</div>
-        <button class="btn btn--primary" type="button" data-action="confirm-language" data-text="common.continue">${tr("common.continue")}</button>
-        <span class="language-error" role="status"></span>
-      </div>
-    </section>
-    <footer class="command-bar">
-      <div class="key-hints">${hint(["ArrowUp", "ArrowDown"], "common.navigate")}
-        <span class="key-hint"><kbd data-key="Enter">${escapeHtml(keyLabel("Enter"))}</kbd><span data-text="common.confirm">${tr("common.confirm")}</span></span>
-      </div><span class="micro build-label">${version}</span>
-    </footer>
-  </div>`;
+  return `<section class="language-screen" aria-labelledby="language-title">
+    <h1 id="language-title" class="sr-only">Select language</h1>
+    <div class="language-wheel" role="radiogroup" aria-labelledby="language-title">${options}</div>
+    <p class="language-error" role="status"></p>
+    <button class="language-confirm" type="button" data-action="confirm-language" aria-label="Confirm language">
+      ${icon("language-confirm")}
+    </button>
+  </section>`;
 }
 
 function openLanguage() {
   switchTo("language", languageMarkup());
-  updateRadios(root.querySelector(".locale-list"), selectedLanguage);
+  selectLanguage(languageIndex);
+
+  let lastWheelTime = -Infinity;
+  let wheelDirection = 0;
+  let wheelDistance = 0;
+  let stepped = false;
+
+  root.firstElementChild.addEventListener("wheel", event => {
+    if (event.ctrlKey) return;
+    const mode = event.deltaMode;
+    const delta = event.deltaY;
+    event.preventDefault();
+    if (confirmingLanguage || Math.abs(delta) <= Math.abs(event.deltaX)) return;
+
+    const direction = Math.sign(delta);
+    // A trackpad's momentum stays in the same gesture until input pauses or reverses.
+    if (event.timeStamp - lastWheelTime > 150 || direction !== wheelDirection) {
+      wheelDistance = 0;
+      stepped = false;
+    }
+    lastWheelTime = event.timeStamp;
+    wheelDirection = direction;
+    if (stepped) return;
+
+    const multiplier = mode === WheelEvent.DOM_DELTA_LINE ? 18 : mode === WheelEvent.DOM_DELTA_PAGE ? innerHeight : 1;
+    wheelDistance += Math.abs(delta) * multiplier;
+    if (wheelDistance < 36) return;
+    stepped = true;
+    moveLanguage(direction);
+  }, { passive: false });
 }
 
-async function selectLanguage(code) {
-  selectedLanguage = code;
-  updateRadios(root.querySelector(".locale-list"), code);
+function selectLanguage(index, moveFocus = false) {
+  if (confirmingLanguage) return;
+  const wheel = root.querySelector(".language-wheel");
+  const options = [...wheel.querySelectorAll(".language-option")];
+  const count = options.length;
+  const half = Math.floor(count / 2);
+  const offsetFrom = (item, center) => (item - center + half + count) % count - half;
+  if (index !== languageIndex) wheel.setAttribute("data-animated", "");
+
+  options.forEach((option, item) => {
+    const offset = offsetFrom(item, index);
+    const distance = Math.abs(offset);
+    // An item crossing the seam wraps outside the visible part of the wheel.
+    option.toggleAttribute("data-wrap", Math.abs(offset - offsetFrom(item, languageIndex)) > half);
+    option.toggleAttribute("data-distant", distance >= languageOpacity.length);
+    option.style.setProperty("--language-offset", offset);
+    option.style.setProperty("--language-opacity", languageOpacity[distance] ?? 0);
+    option.style.setProperty("--language-scale", Math.max(.63, 1 - distance * .12));
+  });
+
+  languageIndex = index;
+  updateRadios(wheel, languages[index].code);
   root.querySelector(".language-error").textContent = "";
-  const request = Symbol();
-  languageRequest = request;
-  try {
-    const messages = await loadCatalog(code);
-    if (languageRequest !== request || route !== "language") return false;
-    useCatalog(code, messages);
-    updateOrientationText();
-    for (const node of root.querySelectorAll("[data-text]")) node.textContent = t(node.dataset.text);
-    root.querySelector('[data-key="Enter"]').textContent = keyLabel("Enter");
-    return true;
-  } catch {
-    if (languageRequest === request && route === "language") {
-      root.querySelector(".language-error").textContent = t("language.loadError");
-    }
-    return false;
-  }
+  if (moveFocus || wheel.contains(document.activeElement)) options[index].focus({ preventScroll: true });
+}
+
+function moveLanguage(direction, moveFocus = false) {
+  selectLanguage((languageIndex + direction + languages.length) % languages.length, moveFocus);
 }
 
 async function confirmLanguage() {
-  if (confirmingLanguage) return;
+  if (route !== "language" || confirmingLanguage) return;
   confirmingLanguage = true;
-  const button = root.querySelector('[data-action="confirm-language"]');
+  // Initialize or resume the AudioContext here, inside the gesture and before the first await.
+  const screen = root.querySelector(".language-screen");
+  const button = screen.querySelector(".language-confirm");
+  const feedback = screen.querySelector(".language-error");
+  const restoreFocus = document.activeElement === button;
+  const code = languages[languageIndex].code;
+  feedback.textContent = "";
   button.disabled = true;
-  const code = selectedLanguage;
-  if (await selectLanguage(code)) {
-    preferences.language = code;
-    openSettings("first");
-  } else {
+  screen.setAttribute("aria-busy", "true");
+  try {
+    useCatalog(code, await loadCatalog(code));
+  } catch {
+    confirmingLanguage = false;
     button.disabled = false;
+    screen.removeAttribute("aria-busy");
+    feedback.textContent = "This language could not be loaded. Confirm to try again.";
+    if (restoreFocus && !portrait.matches) button.focus({ preventScroll: true });
+    return;
   }
-  confirmingLanguage = false;
+
+  preferences.language = code;
+  updateOrientationText();
+  screen.inert = true;
+  screen.classList.add("is-leaving");
+  await Promise.allSettled(screen.getAnimations().map(animation => animation.finished));
+  await playStartup();
 }
 
 function devSkip() {
@@ -164,7 +204,7 @@ async function playStartup() {
     if (await runTimeline(duration, () => portrait.matches)) break;
   }
   await playLoading("initialize");
-  openLanguage();
+  openSettings("first");
 }
 
 function loadMarkup(kind, faction) {
@@ -216,20 +256,11 @@ function playLoading(kind, faction) {
   });
 }
 
-async function restorePreferences() {
-  applyAppearance(preferences);
-  if (currentLanguage() !== preferences.language) {
-    const code = preferences.language;
-    useCatalog(code, await loadCatalog(code));
-    updateOrientationText();
-  }
-}
-
 function openSettings(context) {
   view = new SettingsView(root, {
-    context, preferences, onApply: applySettings, onLocale: updateOrientationText,
-    onExit: async () => {
-      await restorePreferences();
+    context, preferences, onApply: applySettings,
+    onExit: () => {
+      applyAppearance(preferences);
       if (context === "pause") openPause();
       else openFaction();
     },
@@ -251,8 +282,22 @@ async function applySettings(session, values) {
       changingFullscreen = false;
     }
   }
+  if (values.language !== preferences.language) {
+    try {
+      useCatalog(values.language, await loadCatalog(values.language));
+      updateOrientationText();
+    } catch {
+      // Fullscreen can already have changed inside the Apply gesture.
+      preferences.displayMode = actualDisplayMode();
+      session.saved.displayMode = preferences.displayMode;
+      session.busy = false;
+      session.error = "language.loadError";
+      session.update();
+      return;
+    }
+  }
   preferences = getPreferences(values);
-  await restorePreferences();
+  applyAppearance(preferences);
   await playLoading("reinitialize");
   session.setApplied(preferences, error);
   switchTo("setup");
@@ -347,7 +392,7 @@ root.addEventListener("click", event => {
   if (!button) return;
   const { action, value } = button.dataset;
   switch (action) {
-    case "language": if (!confirmingLanguage) void selectLanguage(value); break;
+    case "language": selectLanguage(Number(button.dataset.index)); break;
     case "confirm-language": void confirmLanguage(); break;
     case "faction": selectFaction(value); break;
     case "settings": openSettings(route); break;
@@ -359,17 +404,34 @@ root.addEventListener("click", event => {
   }
 });
 
-function navigateRadio(event) {
+function navigateLanguage(event) {
+  if (event.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
+  if (event.key === "Enter" || event.key === " ") {
+    event.preventDefault();
+    if (!event.repeat) void confirmLanguage();
+    return;
+  }
+
+  switch (event.key) {
+    case "ArrowUp":
+    case "ArrowLeft": moveLanguage(-1, true); break;
+    case "ArrowDown":
+    case "ArrowRight": moveLanguage(1, true); break;
+    case "Home": selectLanguage(0, true); break;
+    case "End": selectLanguage(languages.length - 1, true); break;
+    default: return;
+  }
+  event.preventDefault();
+}
+
+function navigateFaction(event) {
   const focusOnRadio = event.target.closest("[role=radio]");
   if (!focusOnRadio && event.target !== root) return;
-  const keys = route === "language"
-    ? ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End"]
-    : ["ArrowLeft", "ArrowRight", "Home", "End"];
-  if (!keys.includes(event.key)) return;
+  if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
 
   const radios = [...root.querySelectorAll("[role=radio]")];
   const current = radios.findIndex(radio => radio.getAttribute("aria-checked") === "true");
-  const direction = ["ArrowUp", "ArrowLeft"].includes(event.key) ? -1 : 1;
+  const direction = event.key === "ArrowLeft" ? -1 : 1;
   let next = current < 0 ? (direction < 0 ? 0 : radios.length - 1) : (current + direction + radios.length) % radios.length;
   if (event.key === "Home") next = 0;
   if (event.key === "End") next = radios.length - 1;
@@ -382,22 +444,21 @@ document.addEventListener("keydown", event => {
   if (portrait.matches || handleDialogKey(event)) return;
   if (route === "setup") {
     view.keydown(event);
-  } else if (route === "language" && event.key === "Enter" && (event.target === root || event.target.closest("[role=radio]"))) {
-    event.preventDefault();
-    void confirmLanguage();
+  } else if (route === "language") {
+    navigateLanguage(event);
   } else if (route === "faction" && selectedFaction && event.key === "Enter" &&
              (event.target === root || event.target.closest("[role=radio]")?.dataset.value === selectedFaction)) {
     event.preventDefault();
     void beginTraining();
-  } else if (route === "language" || route === "faction") {
-    navigateRadio(event);
+  } else if (route === "faction") {
+    navigateFaction(event);
   } else if (event.key === "Escape" && ["game", "pause"].includes(route)) {
     event.preventDefault();
     if (route === "game") openPause();
     else openGame();
   } else if (developer && event.code === "Space" && event.target === root && ["boot", "initialize", "reinitialize", "training"].includes(route)) {
     event.preventDefault();
-    skipTimeline();
+    if (!event.repeat) skipTimeline();
   }
 });
 
@@ -420,19 +481,6 @@ window.addEventListener("resize", () => {
 });
 portrait.addEventListener("change", orientationChanged);
 
-async function launch() {
-  const english = await loadCatalog("en");
-  try {
-    useCatalog(selectedLanguage, selectedLanguage === "en" ? english : await loadCatalog(selectedLanguage));
-  } catch {
-    selectedLanguage = "en";
-    preferences.language = "en";
-    useCatalog("en", english);
-  }
-  updateOrientationText();
-  applyAppearance(preferences);
-  orientationChanged();
-  void playStartup();
-}
-
-void launch();
+applyAppearance(preferences);
+openLanguage();
+orientationChanged();

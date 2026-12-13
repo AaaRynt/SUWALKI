@@ -10,55 +10,17 @@ export const languages = [
   { code: "es", label: "Español" },
 ];
 
-export function preferredLanguage(
-  browserLanguages = navigator.languages?.length ? navigator.languages : [navigator.language],
-) {
-  for (const candidate of browserLanguages) {
-    if (!candidate) continue;
-    let locale;
-    try {
-      locale = new Intl.Locale(candidate);
-    } catch {
-      continue;
-    }
-    const exact = languages.find(entry => entry.code === locale.baseName);
-    if (exact) return exact.code;
-    if (locale.language === "zh") {
-      return locale.maximize().script === "Hant" ? "zh-TW" : "zh-CN";
-    }
-    const base = languages.find(entry => entry.code === locale.language);
-    if (base) return base.code;
-  }
-  return "en";
-}
-
-const requests = new Map();
-let fallback = {};
 let active = {};
 let language = "en";
 
-export function loadCatalog(code) {
+export async function loadCatalog(code) {
   if (!languages.some(entry => entry.code === code)) {
-    return Promise.reject(new RangeError("Unknown locale"));
+    throw new RangeError("Unknown locale");
   }
 
-  if (!requests.has(code)) {
-    requests.set(code, fetch(new URL(`./locales/${code}/messages.json`, import.meta.url))
-      .then(response => {
-        if (!response.ok) throw new Error(`Locale request failed (${response.status})`);
-        return response.json();
-      })
-      .then(messages => {
-        if (code === "en") fallback = messages;
-        return messages;
-      })
-      .catch(error => {
-        requests.delete(code);
-        throw error;
-      }));
-  }
-
-  return requests.get(code);
+  const response = await fetch(new URL(`./locales/${code}/messages.json`, import.meta.url), { cache: "no-store" });
+  if (!response.ok) throw new Error(`Locale request failed (${response.status})`);
+  return response.json();
 }
 
 export function useCatalog(code, messages) {
@@ -74,7 +36,7 @@ export function currentLanguage() {
 }
 
 export function t(key, replacements = {}) {
-  return (active[key] ?? fallback[key] ?? `[${key}]`).replace(/\{(\w+)\}/g,
+  return (active[key] ?? `[${key}]`).replace(/\{(\w+)\}/g,
     (placeholder, name) => replacements[name] ?? placeholder);
 }
 

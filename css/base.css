@@ -10,6 +10,7 @@
   --ice: #bfdae3;
   --accent: #efa86e;
   --accent-rgb: 239, 168, 110;
+  --menu-wallpaper: url("../assets/scenes/menu-atmosphere-2042.svg");
   --cursor: auto;
   --cursor-action: pointer;
   --sans: "Inter", "Helvetica Neue", "Segoe UI", Arial, system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
@@ -22,7 +23,11 @@
   font-size: var(--ui-size, 16px);
 }
 
-* { box-sizing: border-box; }
+* {
+  box-sizing: border-box;
+  -webkit-user-select: none;
+  user-select: none;
+}
 [hidden] { display: none !important; }
 
 html, body {
@@ -39,6 +44,9 @@ body {
   font: 400 1rem/1.45 var(--sans);
   cursor: var(--cursor);
 }
+
+body[data-screen="language"] { background: #000; }
+body[data-screen="language"] .environment { display: none; }
 
 body[data-cursor="precision"] {
   --cursor: url("../assets/ui/cursor-precision.svg") 12 12, crosshair;
@@ -99,7 +107,7 @@ svg { flex: none; }
 }
 
 .environment-art {
-  background: url("../assets/scenes/menu-atmosphere.svg") 63% 50% / cover no-repeat;
+  background: var(--menu-wallpaper) 63% 50% / cover no-repeat;
 }
 
 .environment-atmosphere {
